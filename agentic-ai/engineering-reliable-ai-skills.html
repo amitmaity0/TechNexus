@@ -1,0 +1,1281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engineering Reliable AI Skills: Design, Validation, and Runtime Assurance · TechNexus</title>
+<meta name="description" content="A practical framework for designing reusable AI agent skills with explicit contracts, testable instructions, dependency controls, quality gates, runtime recovery, and continuous improvement.">
+<link rel="canonical" href="https://amitmaity0.github.io/TechNexus/agentic-ai/engineering-reliable-ai-skills.html">
+<link rel="stylesheet" href="/TechNexus/assets/site.css">
+</head>
+<body>
+<header><a class="brand" href="/TechNexus/">TechNexus</a><span>AI · Engineering · Systems</span></header>
+<main><article><nav><a href="/TechNexus/">Home</a> / agentic-ai</nav>
+<h1>Engineering Reliable AI Skills: Design, Validation, and Runtime Assurance</h1><p class="summary">A practical framework for designing reusable AI agent skills with explicit contracts, testable instructions, dependency controls, quality gates, runtime recovery, and continuous improvement.</p>
+<p class="meta">Updated 2026-12-28 · Amit · intermediate</p>
+<h1 id="engineering-reliable-ai-skills">Engineering Reliable AI Skills</h1>
+<h3 id="design-validation-and-runtime-assurance">Design, validation, and runtime assurance</h3>
+<p><img alt="Engineering reliable AI skills — editorial cover" src="reliable-ai-skill-engineering-cover.svg" /></p>
+<blockquote>
+<p><strong>A practical engineering field guide</strong></p>
+<p>Build skills that agents can discover correctly, execute consistently, and verify independently.</p>
+</blockquote>
+<hr />
+<h2 id="executive-summary">Executive summary 🧭</h2>
+<p>A useful AI skill is more than a Markdown file containing instructions. It is a capability an agent must find, understand, execute, and verify across different tasks and context conditions. Reliability depends on how well the whole lifecycle is engineered: defining the responsibility, specifying inputs and outputs, managing dependencies, testing normal and failure scenarios, and checking the result in the runtime where the skill will be used.</p>
+<p>This guide offers a practical way to engineer reusable AI skills. It distinguishes <strong>design-time reliability</strong>—whether the skill is well specified and tested before release—from <strong>runtime reliability</strong>—whether the agent selects and executes it correctly on real tasks. It also covers a maintainable package structure, six quality gates, recovery practices, and an evidence-driven improvement loop.</p>
+<p>The approach is not tied to one framework. It applies to file-based skills, framework-managed skills, and capabilities exposed through tools. The details of discovery and execution will still depend on the host agent and the way it loads skills.</p>
+<blockquote>
+<p><strong>Core principle</strong></p>
+<p>A skill is not reliable because its instructions look complete. It is reliable only to the extent that its behavior has been tested and its outputs independently verified in the target runtime.</p>
+</blockquote>
+<h3 id="contents">Contents</h3>
+<ol>
+<li><a href="#executive-summary">🧭 Executive summary</a></li>
+<li><a href="#01-what-makes-an-ai-skill-reliable">🔎 What makes an AI skill reliable?</a></li>
+<li><a href="#02-define-the-capability-before-writing-instructions">🎯 Define the capability before writing instructions</a></li>
+<li><a href="#03-design-explicit-contracts">📋 Design explicit contracts</a></li>
+<li><a href="#04-engineer-instructions-for-reliable-execution">✍️ Engineer instructions for reliable execution</a></li>
+<li><a href="#05-engineer-dependencies-deliberately">🧩 Engineer dependencies deliberately</a></li>
+<li><a href="#06-the-end-to-end-engineering-lifecycle">🔄 The end-to-end engineering lifecycle</a></li>
+<li><a href="#07-test-the-skill-before-release">🧪 Test the skill before release</a></li>
+<li><a href="#08-six-complementary-quality-gates">🚦 Six complementary quality gates</a></li>
+<li><a href="#09-runtime-reliability-and-recovery">🛡️ Runtime reliability and recovery</a></li>
+<li><a href="#10-observability-and-reliability-measurement">📊 Observability and reliability measurement</a></li>
+<li><a href="#11-continuous-improvement-and-versioning">♻️ Continuous improvement and versioning</a></li>
+<li><a href="#12-a-practical-repository-structure">🗂️ A practical repository structure</a></li>
+<li><a href="#13-common-anti-patterns">⚠️ Common anti-patterns</a></li>
+<li><a href="#14-an-incremental-implementation-strategy">🪜 An incremental implementation strategy</a></li>
+<li><a href="#15-the-release-readiness-checklist">✅ The release-readiness checklist</a></li>
+<li><a href="#16-worked-example-a-reliable-csv-data-quality-audit-skill">🧰 Worked example: a reliable CSV Data Quality Audit skill</a></li>
+<li><a href="#17-the-reliability-stack-harness-agent-model-and-benchmark-selection">🧱 The reliability stack: harness, agent, model, and benchmark selection</a></li>
+<li><a href="#conclusion">🏁 Conclusion</a></li>
+<li><a href="#further-reading">📚 Further reading</a></li>
+</ol>
+<hr />
+<h2 id="01-what-makes-an-ai-skill-reliable">01 — What makes an AI skill reliable? 🔎</h2>
+<p>A skill is reliable when it consistently helps an agent perform its intended task within explicitly defined boundaries and produces outputs that satisfy verifiable requirements.</p>
+<p>A well-written instruction is necessary, but not sufficient. A skill can fail even when its prose is clear:</p>
+<ul>
+<li>The agent may not activate it for a relevant request.</li>
+<li>It may activate for an unrelated request.</li>
+<li>Required context or reference material may be missing.</li>
+<li>Instructions may conflict or leave important decisions ambiguous.</li>
+<li>A script, schema, or external tool may be unavailable.</li>
+<li>The workflow may complete but produce an invalid or incomplete result.</li>
+<li>A retry may repeat the same failure without correcting its cause.</li>
+<li>A change to the skill may silently break previously working scenarios.</li>
+</ul>
+<p>For that reason, reliability has to be assessed across the full lifecycle. A polished instruction file, by itself, is not evidence that the skill will work.</p>
+<h3 id="11-the-engineering-dimensions">1.1 The engineering dimensions</h3>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>What must be designed</th>
+<th>Reliability objective</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Skill definition</td>
+<td>Purpose, responsibility, scope, exclusions, activation</td>
+<td>Correct skill selection</td>
+</tr>
+<tr>
+<td>Instruction engineering</td>
+<td>Ordered steps, decision rules, constraints, output requirements</td>
+<td>Consistent interpretation</td>
+</tr>
+<tr>
+<td>Dependency engineering</td>
+<td>References, scripts, schemas, tools, integrations</td>
+<td>Predictable dependency use</td>
+</tr>
+<tr>
+<td>Quality engineering</td>
+<td>Scenarios, acceptance criteria, output validation</td>
+<td>Correct results</td>
+</tr>
+<tr>
+<td>Runtime reliability</td>
+<td>Context checks, recovery, observability, regression</td>
+<td>Dependable operation</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="02-define-the-capability-before-writing-instructions">02 — Define the capability before writing instructions 🎯</h2>
+<p>Begin with the problem the skill needs to solve. Writing a long instruction file first and deciding what it is responsible for later usually creates unnecessary ambiguity.</p>
+<p>A skill definition should answer the following questions:</p>
+<table>
+<thead>
+<tr>
+<th>Design question</th>
+<th>Expected definition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Purpose</td>
+<td>What outcome does this skill produce?</td>
+</tr>
+<tr>
+<td>Responsibility</td>
+<td>What work belongs to this skill?</td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>Which tasks and artifacts are included?</td>
+</tr>
+<tr>
+<td>Exclusions</td>
+<td>Which adjacent tasks must it not perform?</td>
+</tr>
+<tr>
+<td>Activation</td>
+<td>What request or context should trigger it?</td>
+</tr>
+<tr>
+<td>Inputs</td>
+<td>What information, files, or parameters are required?</td>
+</tr>
+<tr>
+<td>Outputs</td>
+<td>What artifacts or response format must it produce?</td>
+</tr>
+<tr>
+<td>Dependencies</td>
+<td>Which references, scripts, tools, or services are needed?</td>
+</tr>
+<tr>
+<td>Constraints</td>
+<td>What must be preserved, avoided, or treated as authoritative?</td>
+</tr>
+<tr>
+<td>Acceptance</td>
+<td>What observable conditions demonstrate success?</td>
+</tr>
+</tbody>
+</table>
+<h3 id="21-keep-one-primary-responsibility">2.1 Keep one primary responsibility</h3>
+<p>A skill should have one coherent primary capability. If it performs unrelated tasks with different inputs, tools, and acceptance criteria, split those responsibilities into separate skills and define how they relate.</p>
+<p>A skill may coordinate multiple steps when those steps form one outcome. For example, a document-analysis skill may load a document, extract relevant facts, validate citations, and produce a structured summary. Those are coherent stages of one capability, not necessarily separate skills.</p>
+<h3 id="22-specify-activation-and-non-activation">2.2 Specify activation and non-activation</h3>
+<p>Activation guidance should include both positive and negative boundaries.</p>
+<ul>
+<li><strong>Positive triggers:</strong> recognizable requests, task types, or required artifacts.</li>
+<li><strong>Negative triggers:</strong> similar-looking requests that belong to another capability.</li>
+<li><strong>Ambiguous cases:</strong> whether to ask a question, proceed with a stated limitation, or avoid activation.</li>
+<li><strong>Precedence:</strong> what to do when the host agent's higher-priority instructions conflict with the skill.</li>
+</ul>
+<p>Do not assume that mentioning a skill's subject is enough to establish that the skill should run.</p>
+<hr />
+<h2 id="03-design-explicit-contracts">03 — Design explicit contracts 📋</h2>
+<p>The interface should make two things clear to the agent: whether it has enough information to begin, and how to tell whether the result is acceptable.</p>
+<h3 id="31-input-contract">3.1 Input contract</h3>
+<p>Specify required and optional inputs. For each required input, define its expected form and how to handle missing or malformed values.</p>
+<p>Examples include:</p>
+<ul>
+<li>A source document or repository reference.</li>
+<li>A structured configuration object.</li>
+<li>A target output format.</li>
+<li>User-approved decisions or constraints.</li>
+<li>Access to a named tool or integration.</li>
+</ul>
+<p>Do not silently invent missing facts. Define whether the skill should request clarification, use a permitted default, or stop with a clear blocker.</p>
+<h3 id="32-output-contract">3.2 Output contract</h3>
+<p>Define the output artifact, its structure, and its validation rules. Depending on the skill, this may include:</p>
+<ul>
+<li>Required sections or fields.</li>
+<li>A JSON Schema or other machine-readable schema.</li>
+<li>Naming and location conventions.</li>
+<li>Required evidence or source references.</li>
+<li>Completeness and consistency requirements.</li>
+<li>Conditions under which no output should be produced.</li>
+</ul>
+<p>A successful tool call is not proof that the output contract has been satisfied.</p>
+<h3 id="33-preserve-invariants">3.3 Preserve invariants</h3>
+<p>An invariant is a condition that must remain true throughout execution. Examples include preserving approved source text, retaining required identifiers, not changing a public API, or keeping a workflow's ordering constraints intact.</p>
+<p>State invariants explicitly and identify which source is authoritative when inputs disagree. Do not leave critical preservation rules as implicit preferences.</p>
+<hr />
+<h2 id="04-engineer-instructions-for-reliable-execution">04 — Engineer instructions for reliable execution ✍️</h2>
+<p>The main instruction file should guide execution. It should not become a copy of every specification, policy, or reference document the skill uses.</p>
+<p>A useful execution instruction has these properties:</p>
+<ol>
+<li>It establishes the task and relevant constraints.</li>
+<li>It checks prerequisites and required context.</li>
+<li>It presents steps in their intended order.</li>
+<li>It identifies decisions and their conditions.</li>
+<li>It specifies what to do when a step fails.</li>
+<li>It defines how intermediate and final results are verified.</li>
+<li>It describes the expected handoff or final response.</li>
+</ol>
+<h3 id="41-make-decisions-operational">4.1 Make decisions operational</h3>
+<p>Avoid instructions such as "improve the result," "ensure high quality," or "handle errors gracefully" without criteria.</p>
+<p>Replace them with observable rules. For example:</p>
+<ul>
+<li>Verify that every required output field exists.</li>
+<li>Check that every referenced source is available before using it.</li>
+<li>Preserve all user-approved clauses unless a permitted change is explicitly requested.</li>
+<li>Retry only after identifying a transient failure or applying a correction.</li>
+<li>Stop and report a blocker when a required dependency remains unavailable.</li>
+</ul>
+<p>Not every quality dimension can be reduced to a binary check. For subjective evaluations, define a rubric, examples, and a threshold, and record the evaluator's rationale.</p>
+<h3 id="42-separate-instructions-from-reference-material">4.2 Separate instructions from reference material</h3>
+<p>Keep the core skill file focused on activation, workflow, and constraints. Move long specifications, examples, domain knowledge, and detailed policies into reference files that are loaded when needed.</p>
+<p>This makes instructions easier to maintain and reduces irrelevant context. It also creates a dependency that must be tested: the agent must know which reference to load and when.</p>
+<hr />
+<h2 id="05-engineer-dependencies-deliberately">05 — Engineer dependencies deliberately 🧩</h2>
+<p>Most skills rely on more than their instruction file. Treat every supporting resource as a dependency that can be checked and versioned.</p>
+<table>
+<thead>
+<tr>
+<th>Dependency</th>
+<th>Typical purpose</th>
+<th>Validation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reference documents</td>
+<td>Detailed rules and domain knowledge</td>
+<td>Exists, is readable, and is current</td>
+</tr>
+<tr>
+<td>Scripts</td>
+<td>Deterministic processing or validation</td>
+<td>Runs with expected inputs and exit behavior</td>
+</tr>
+<tr>
+<td>Schemas</td>
+<td>Input and output contracts</td>
+<td>Valid schema; positive and negative test fixtures</td>
+</tr>
+<tr>
+<td>Templates</td>
+<td>Consistent artifact structure</td>
+<td>Required placeholders and sections are present</td>
+</tr>
+<tr>
+<td>Tools and integrations</td>
+<td>External actions or data access</td>
+<td>Availability, permissions, and error behavior</td>
+</tr>
+</tbody>
+</table>
+<p>Prefer deterministic scripts for operations that can be expressed reliably in code, such as schema validation, file checks, parsing, and consistency checks. Use model reasoning for tasks that genuinely require interpretation, synthesis, or judgment.</p>
+<p>Document dependency versions and compatibility constraints when they affect behavior. Do not claim a dependency has been tested unless it has actually been exercised in the target environment.</p>
+<hr />
+<h2 id="06-the-end-to-end-engineering-lifecycle">06 — The end-to-end engineering lifecycle 🔄</h2>
+<p><strong>Detailed workflow</strong> — this flowchart follows the skill from requirements and architecture through implementation, functional testing, release, runtime execution, verification, recovery, and evidence-driven improvement. The feedback paths are intentional: failures return to the stage that owns the defect.</p>
+<p><img alt="Detailed AI skill engineering workflow" src="reliable-ai-skill-engineering-workflow.svg" /></p>
+<p><strong>Compact lifecycle overview</strong></p>
+<p><img alt="Compact end-to-end AI skill engineering flowchart" src="AISkillEngineeringLifecycleFlowchart.png" /></p>
+<p>The detailed SVG is intended for close inspection of the engineering stages; this compact overview shows the same lifecycle as a single horizontal process, including design-time testing, runtime activation, verification, recovery, and the improvement loop.</p>
+<hr />
+<h2 id="07-test-the-skill-before-release">07 — Test the skill before release 🧪</h2>
+<p>Tests should tell you how the skill behaves, not just whether its files exist or its instructions can be parsed.</p>
+<h3 id="71-build-a-scenario-matrix">7.1 Build a scenario matrix</h3>
+<p>At minimum, include the following scenario classes:</p>
+<table>
+<thead>
+<tr>
+<th>Scenario class</th>
+<th>What it tests</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Positive</td>
+<td>Intended activation and successful completion</td>
+<td>A valid request with all required inputs</td>
+</tr>
+<tr>
+<td>Negative</td>
+<td>Correct non-activation or safe rejection</td>
+<td>A request outside the skill's responsibility</td>
+</tr>
+<tr>
+<td>Boundary</td>
+<td>Limits and edge conditions</td>
+<td>Empty, unusually large, or partial input</td>
+</tr>
+<tr>
+<td>Missing context</td>
+<td>Behavior when information is unavailable</td>
+<td>A required source document is absent</td>
+</tr>
+<tr>
+<td>Dependency failure</td>
+<td>Failure of scripts, references, or tools</td>
+<td>A validator is unavailable</td>
+</tr>
+<tr>
+<td>Conflict</td>
+<td>Competing constraints or inconsistent sources</td>
+<td>Two inputs disagree about an invariant</td>
+</tr>
+<tr>
+<td>Output contract</td>
+<td>Structure and completeness</td>
+<td>Required fields or sections are missing</td>
+</tr>
+<tr>
+<td>Regression</td>
+<td>Previously fixed behavior</td>
+<td>A prior failure is reintroduced by a revision</td>
+</tr>
+</tbody>
+</table>
+<p>For each scenario, record:</p>
+<ul>
+<li>Input and initial context.</li>
+<li>Expected activation decision.</li>
+<li>Expected execution path.</li>
+<li>Expected output or error behavior.</li>
+<li>Observable acceptance criteria.</li>
+<li>Actual result and evidence.</li>
+</ul>
+<h3 id="72-test-the-host-runtime">7.2 Test the host runtime</h3>
+<p>A unit test of a helper script does not prove that an agent can discover or use the skill. Test the actual runtime integration:</p>
+<ul>
+<li>Can the host discover the skill?</li>
+<li>Does it activate for intended requests?</li>
+<li>Does it avoid activation for excluded requests?</li>
+<li>Are instructions and references available?</li>
+<li>Can it invoke the required tools?</li>
+<li>Does it honor higher-priority constraints?</li>
+<li>Can it produce and verify the required output?</li>
+</ul>
+<p>Where the runtime is not deterministic, repeat representative scenarios and evaluate consistency rather than relying on a single successful run.</p>
+<hr />
+<h2 id="08-six-complementary-quality-gates">08 — Six complementary quality gates 🚦</h2>
+<p>Use these six gates as distinct checkpoints. Each highlights a different class of failure, and a single blended score can conceal a critical weakness.</p>
+<p><img alt="Six quality gates for reliable AI skills" src="reliable-ai-skill-quality-gates.svg" /></p>
+<h3 id="gate-1-definition-quality">Gate 1 — Definition quality</h3>
+<p>Verify that the skill has a unique purpose, explicit scope, activation and exclusion criteria, defined interfaces, and measurable acceptance conditions.</p>
+<h3 id="gate-2-instruction-quality">Gate 2 — Instruction quality</h3>
+<p>Verify that the instructions are unambiguous, ordered, consistent with higher-priority instructions, and explicit about decisions, constraints, and failure handling.</p>
+<h3 id="gate-3-dependency-integrity">Gate 3 — Dependency integrity</h3>
+<p>Verify that required references, scripts, tools, schemas, and templates exist and can be used as intended. Check compatibility and permissions where applicable.</p>
+<h3 id="gate-4-functional-correctness">Gate 4 — Functional correctness</h3>
+<p>Verify successful scenarios, negative cases, edge cases, missing-context behavior, and dependency failures.</p>
+<h3 id="gate-5-output-quality">Gate 5 — Output quality</h3>
+<p>Verify accuracy, completeness, consistency, formatting, schema compliance, and evidence requirements. Use a defined rubric for qualities that cannot be tested mechanically.</p>
+<h3 id="gate-6-runtime-reliability">Gate 6 — Runtime reliability</h3>
+<p>Verify actual discovery and activation, context loading, tool execution, recovery behavior, repeatability, and regression results in the target host environment.</p>
+<p>A failed gate should lead to a specific diagnosis and correction. Do not compensate for a critical failure in one dimension by averaging it with high scores in other dimensions.</p>
+<hr />
+<h2 id="09-runtime-reliability-and-recovery">09 — Runtime reliability and recovery 🛡️</h2>
+<p>Failures are part of any system that depends on models, context windows, tools, external services, and changing inputs. A reliable skill defines how to respond when it can no longer continue safely.</p>
+<h3 id="91-validate-before-acting">9.1 Validate before acting</h3>
+<p>Before performing consequential work, confirm:</p>
+<ul>
+<li>The skill was activated for the intended task.</li>
+<li>Required inputs and source material are available.</li>
+<li>The current context contains the necessary constraints and approved decisions.</li>
+<li>Dependencies are available and authorized.</li>
+<li>The requested operation is within the skill's scope.</li>
+<li>Any required user decision or permission has been obtained.</li>
+</ul>
+<h3 id="92-validate-intermediate-results">9.2 Validate intermediate results</h3>
+<p>Do not wait until the end of a long workflow to discover that an earlier step produced invalid data.</p>
+<p>Introduce checks at meaningful boundaries:</p>
+<ul>
+<li>After parsing or extraction.</li>
+<li>After transforming source content.</li>
+<li>Before invoking consequential tools.</li>
+<li>After external operations.</li>
+<li>Before creating or updating the final artifact.</li>
+</ul>
+<p>The checks should target the risks of the particular workflow. Excessive checks that do not reduce a meaningful risk add complexity without improving reliability.</p>
+<h3 id="93-use-controlled-recovery">9.3 Use controlled recovery</h3>
+<p>A useful recovery policy distinguishes different kinds of failure:</p>
+<table>
+<thead>
+<tr>
+<th>Failure type</th>
+<th>Appropriate behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Transient service error</td>
+<td>Retry within a defined limit, with suitable backoff</td>
+</tr>
+<tr>
+<td>Invalid input</td>
+<td>Report the validation error and request correction</td>
+</tr>
+<tr>
+<td>Missing context</td>
+<td>Request the missing source or state the limitation</td>
+</tr>
+<tr>
+<td>Permission failure</td>
+<td>Stop; do not repeatedly attempt unauthorized operations</td>
+</tr>
+<tr>
+<td>Deterministic processing error</td>
+<td>Capture evidence, correct the cause, and rerun</td>
+</tr>
+<tr>
+<td>Ambiguous result</td>
+<td>Avoid claiming success; inspect or escalate</td>
+</tr>
+<tr>
+<td>Irreversible or consequential action</td>
+<td>Require the authorization specified by the workflow</td>
+</tr>
+</tbody>
+</table>
+<p>A retry should have a reason. Repeating an unchanged request after a deterministic failure is not recovery.</p>
+<h3 id="94-verify-the-outcome-independently">9.4 Verify the outcome independently</h3>
+<p>A tool response indicating success is only one piece of evidence. Verify the resulting state when possible.</p>
+<p>Examples:</p>
+<ul>
+<li>Re-read a file after writing it.</li>
+<li>Inspect the resulting repository diff after a commit.</li>
+<li>Validate generated JSON against its schema.</li>
+<li>Check the destination system after a transaction.</li>
+<li>Confirm that an expected artifact exists and is readable.</li>
+</ul>
+<p>Report the difference between attempted, completed, and verified operations.</p>
+<hr />
+<h2 id="10-observability-and-reliability-measurement">10 — Observability and reliability measurement 📊</h2>
+<p>Keep enough evidence from each run to diagnose failures and determine whether a change actually improves the skill.</p>
+<p>Useful measurements include:</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>What it reveals</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Activation precision</td>
+<td>How often activations are appropriate</td>
+</tr>
+<tr>
+<td>Activation recall</td>
+<td>How often relevant requests activate the skill</td>
+</tr>
+<tr>
+<td>Task completion rate</td>
+<td>How often intended tasks reach completion</td>
+</tr>
+<tr>
+<td>Output contract pass rate</td>
+<td>How often results satisfy required structure</td>
+</tr>
+<tr>
+<td>First-pass success rate</td>
+<td>How often tasks succeed without correction</td>
+</tr>
+<tr>
+<td>Recovery success rate</td>
+<td>How often recoverable failures are resolved</td>
+</tr>
+<tr>
+<td>Regression pass rate</td>
+<td>Whether previously working cases remain correct</td>
+</tr>
+<tr>
+<td>Dependency failure rate</td>
+<td>How often required resources are unavailable</td>
+</tr>
+</tbody>
+</table>
+<p>Define denominators and evaluation conditions for each metric. For example, activation precision requires a labeled set of activation decisions; it cannot be inferred from successful executions alone.</p>
+<p>Track failure categories as well as aggregate metrics. A high completion rate may still conceal repeated errors in a critical class of task.</p>
+<hr />
+<h2 id="11-continuous-improvement-and-versioning">11 — Continuous improvement and versioning ♻️</h2>
+<p>Improve the skill in response to observed behavior, not intuition alone.</p>
+<p>The improvement loop is:</p>
+<ol>
+<li>Capture execution failures, user feedback, and quality findings.</li>
+<li>Classify the failure by lifecycle stage.</li>
+<li>Identify the root cause rather than applying a superficial wording change.</li>
+<li>Add or revise a scenario that reproduces the issue.</li>
+<li>Change the smallest relevant instruction, dependency, or implementation component.</li>
+<li>Run targeted tests and the full relevant regression suite.</li>
+<li>Record the behavior change and increment the version.</li>
+<li>Release the new version and monitor its runtime behavior.</li>
+</ol>
+<p>Keep test cases for fixed failures. Otherwise, the same defect can return during a later cleanup or enhancement.</p>
+<h3 id="111-version-the-complete-capability">11.1 Version the complete capability</h3>
+<p>Version instructions and supporting resources as one coherent release unit. Record material changes to:</p>
+<ul>
+<li>Activation and scope.</li>
+<li>Input and output contracts.</li>
+<li>Instruction sequence and decision rules.</li>
+<li>Dependency requirements.</li>
+<li>Validation and recovery behavior.</li>
+<li>Test coverage and known limitations.</li>
+</ul>
+<p>For a skill distributed independently from its host agent, document the compatible runtime or integration contract as well.</p>
+<hr />
+<h2 id="12-a-practical-repository-structure">12 — A practical repository structure 🗂️</h2>
+<p>Not every skill needs this many files or folders. Use this as a starting point when the capability has reusable references, scripts, and automated tests:</p>
+<pre><code class="language-text">my-agent-skill/
+├── SKILL.md
+├── references/
+│   ├── execution-guidelines.md
+│   └── quality-criteria.md
+├── scripts/
+│   ├── process.py
+│   └── validate.py
+├── schemas/
+│   ├── input.schema.json
+│   └── output.schema.json
+├── templates/
+│   └── output-template.md
+├── tests/
+│   ├── test_activation.py
+│   ├── test_functional.py
+│   ├── test_negative.py
+│   ├── test_output_quality.py
+│   └── fixtures/
+├── CHANGELOG.md
+└── README.md
+</code></pre>
+<h3 id="121-what-belongs-in-each-part">12.1 What belongs in each part?</h3>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SKILL.md</code></td>
+<td>Purpose, activation, workflow, constraints, and handoff</td>
+</tr>
+<tr>
+<td><code>references/</code></td>
+<td>Detailed domain guidance and specifications</td>
+</tr>
+<tr>
+<td><code>scripts/</code></td>
+<td>Deterministic processing and validation</td>
+</tr>
+<tr>
+<td><code>schemas/</code></td>
+<td>Machine-readable input and output contracts</td>
+</tr>
+<tr>
+<td><code>templates/</code></td>
+<td>Reusable output structures</td>
+</tr>
+<tr>
+<td><code>tests/</code></td>
+<td>Activation, functional, negative, boundary, and regression tests</td>
+</tr>
+<tr>
+<td><code>CHANGELOG.md</code></td>
+<td>Version history and behavior changes</td>
+</tr>
+<tr>
+<td><code>README.md</code></td>
+<td>Installation, usage, compatibility, and development guidance</td>
+</tr>
+</tbody>
+</table>
+<p>Start with the smallest structure that supports the skill. Add components when a real requirement justifies them.</p>
+<hr />
+<h2 id="13-common-anti-patterns">13 — Common anti-patterns ⚠️</h2>
+<table>
+<thead>
+<tr>
+<th>Anti-pattern</th>
+<th>Why it reduces reliability</th>
+<th>Better approach</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One very large skill for unrelated tasks</td>
+<td>Creates conflicting responsibilities and activation ambiguity</td>
+<td>Split by coherent capability</td>
+</tr>
+<tr>
+<td>Vague quality instructions</td>
+<td>Different runs can interpret them differently</td>
+<td>Define observable criteria and rubrics</td>
+</tr>
+<tr>
+<td>Hidden assumptions</td>
+<td>Missing inputs become fabricated facts</td>
+<td>Specify prerequisites and missing-data behavior</td>
+</tr>
+<tr>
+<td>Unchecked references</td>
+<td>The agent may use stale or unavailable material</td>
+<td>Validate and version dependencies</td>
+</tr>
+<tr>
+<td>Tool success treated as task success</td>
+<td>The resulting state may be wrong</td>
+<td>Independently verify outcomes</td>
+</tr>
+<tr>
+<td>Unlimited retries</td>
+<td>Repeats failures and may duplicate side effects</td>
+<td>Bound retries and classify errors</td>
+</tr>
+<tr>
+<td>Only happy-path tests</td>
+<td>Failure behavior remains unknown</td>
+<td>Add negative and boundary scenarios</td>
+</tr>
+<tr>
+<td>No regression suite</td>
+<td>Fixes can be unintentionally undone</td>
+<td>Preserve tests for known failures</td>
+</tr>
+<tr>
+<td>No runtime testing</td>
+<td>Design-time tests do not prove host integration</td>
+<td>Test in the actual agent runtime</td>
+</tr>
+<tr>
+<td>Over-engineering before a working capability</td>
+<td>Adds maintenance cost before value is demonstrated</td>
+<td>Build incrementally and add controls as evidence warrants</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="14-an-incremental-implementation-strategy">14 — An incremental implementation strategy 🪜</h2>
+<p>A skill should deliver useful work before it grows into a platform. Add reliability controls in small increments, keeping the capability functional at every stage.</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Deliverable</th>
+<th>Minimum verification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Working capability</td>
+<td>A focused skill with a clear purpose and basic instructions</td>
+<td>One representative task succeeds</td>
+</tr>
+<tr>
+<td>2. Explicit contract</td>
+<td>Defined triggers, inputs, outputs, and boundaries</td>
+<td>Missing and invalid inputs are handled</td>
+</tr>
+<tr>
+<td>3. Dependency control</td>
+<td>References, schemas, and scripts organized explicitly</td>
+<td>Required resources are checked</td>
+</tr>
+<tr>
+<td>4. Quality gates</td>
+<td>Scenario tests and output acceptance criteria</td>
+<td>Positive, negative, and boundary cases pass</td>
+</tr>
+<tr>
+<td>5. Runtime assurance</td>
+<td>Recovery, evidence, and host-runtime tests</td>
+<td>Failure and recovery paths are exercised</td>
+</tr>
+<tr>
+<td>6. Continuous improvement</td>
+<td>Versioning, regression suite, and execution metrics</td>
+<td>Revisions preserve established behavior</td>
+</tr>
+</tbody>
+</table>
+<p>Each stage should leave behind a usable capability. Do not defer functional value until the entire reliability framework has been implemented.</p>
+<hr />
+<h2 id="15-the-release-readiness-checklist">15 — The release-readiness checklist ✅</h2>
+<p>Use this checklist when reviewing a skill before release.</p>
+<p><strong>Definition</strong>
+- [ ] One primary capability and clear purpose.
+- [ ] Explicit scope, exclusions, and activation criteria.
+- [ ] Required and optional inputs are defined.
+- [ ] Output contract and acceptance criteria are defined.</p>
+<p><strong>Instructions</strong>
+- [ ] Execution sequence is explicit.
+- [ ] Decision rules and constraints are operational.
+- [ ] Instruction precedence and source authority are clear.
+- [ ] Missing-context and failure behavior are specified.</p>
+<p><strong>Dependencies</strong>
+- [ ] Required references and resources exist.
+- [ ] Scripts and schemas are validated.
+- [ ] Tool permissions and availability are understood.
+- [ ] Compatibility constraints are documented where needed.</p>
+<p><strong>Quality</strong>
+- [ ] Positive scenarios pass.
+- [ ] Negative and non-activation scenarios pass.
+- [ ] Boundary and missing-context scenarios are tested.
+- [ ] Output structure and quality are independently evaluated.
+- [ ] Known failures are represented in regression tests.</p>
+<p><strong>Runtime</strong>
+- [ ] Skill discovery and activation are tested in the host.
+- [ ] Intermediate results are checked at meaningful boundaries.
+- [ ] Recovery behavior is bounded and safe.
+- [ ] Final state is independently verified.
+- [ ] Limitations and execution evidence are recorded.</p>
+<hr />
+<h2 id="16-worked-example-a-reliable-csv-data-quality-audit-skill">16 — Worked example: a reliable CSV Data Quality Audit skill 🧰</h2>
+<p>The reference package puts the ideas in this guide into practice with a small, executable skill. It checks a CSV file against rules supplied by the user and writes a structured JSON report. Its scope is deliberately limited: it does not change the source file, invent business rules, or depend on an external model or service.</p>
+<p><strong>Reference package:</strong> <a href="csv-data-quality-audit-skill-v1.0.0.zip">Download the CSV Data Quality Audit skill v1.0.0</a>. The ZIP contains the complete skill, schemas, example inputs, tests, and reliability mapping.</p>
+<h3 id="161-what-the-skill-does">16.1 What the skill does</h3>
+<ol>
+<li>Accepts a CSV file and a JSON rule configuration.</li>
+<li>Checks configured required columns, non-empty values, uniqueness, and basic scalar types.</li>
+<li>Produces a JSON report with row counts, per-rule check results, and actionable findings.</li>
+<li>Leaves the original CSV unchanged.</li>
+</ol>
+<p>The package uses Python 3.10+ and the standard library only. It includes a sample CSV, a matching configuration, JSON Schemas, an executable runner, and an automated test suite.</p>
+<h3 id="162-package-structure">16.2 Package structure</h3>
+<pre><code class="language-text">csv-data-quality-audit-skill/
+├── SKILL.md
+├── skill-manifest.json
+├── scripts/audit_csv.py
+├── schemas/
+│   ├── audit-config.schema.json
+│   └── audit-report.schema.json
+├── references/reliability-mapping.md
+├── examples/
+│   ├── audit-config.json
+│   └── sample.csv
+├── tests/test_audit_csv.py
+├── README.md
+└── CHANGELOG.md
+</code></pre>
+<h3 id="163-mapping-to-reliability-engineering-principles">16.3 Mapping to reliability engineering principles</h3>
+<table>
+<thead>
+<tr>
+<th>Principle</th>
+<th>Concrete implementation in the example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Single responsibility</td>
+<td>One read-only CSV audit capability; cleaning and analysis are explicitly excluded.</td>
+</tr>
+<tr>
+<td>Activation precision</td>
+<td>Positive activation triggers plus explicit non-activation cases in <code>SKILL.md</code>.</td>
+</tr>
+<tr>
+<td>Input contract</td>
+<td>CSV plus explicit JSON rules; configuration schema and validation reject unsupported fields and types.</td>
+</tr>
+<tr>
+<td>Output contract</td>
+<td>Stable JSON report schema with status, rows checked, checks, and findings.</td>
+</tr>
+<tr>
+<td>Invariants</td>
+<td>Source CSV is never modified; no inferred rules or silent value coercion.</td>
+</tr>
+<tr>
+<td>Deterministic execution</td>
+<td>Standard-library Python runner; no LLM, network, or third-party runtime dependency.</td>
+</tr>
+<tr>
+<td>Dependency integrity</td>
+<td>All references, schemas, examples, scripts, and tests are packaged together.</td>
+</tr>
+<tr>
+<td>Functional quality</td>
+<td>Automated positive, negative, boundary, uniqueness, and type-validation scenarios.</td>
+</tr>
+<tr>
+<td>Failure handling</td>
+<td>Distinct exit codes for invalid inputs/configuration and processing failures; data findings are reported without misclassifying the run as a tool failure.</td>
+</tr>
+<tr>
+<td>Independent verification</td>
+<td>Tests parse the output report and assert its status, row count, and findings.</td>
+</tr>
+<tr>
+<td>Regression protection</td>
+<td>Fixed behaviors remain represented by named tests.</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td>The report records source name, row count, check outcomes, and finding details.</td>
+</tr>
+<tr>
+<td>Versioning</td>
+<td>A versioned manifest and changelog describe the package release.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="164-run-and-test-the-example">16.4 Run and test the example</h3>
+<p>From the extracted package directory:</p>
+<pre><code class="language-bash">python scripts/audit_csv.py \
+  --input examples/sample.csv \
+  --config examples/audit-config.json \
+  --output audit-report.json
+
+python -m unittest discover -s tests -v
+</code></pre>
+<p>The package includes a sample input and configuration for a reproducible smoke test, along with automated tests for the deterministic runner. Run those tests in the package's documented environment before adopting it as a production baseline. They do not test skill discovery or activation in a host agent.</p>
+<h3 id="165-what-this-example-proves-and-what-it-does-not">16.5 What this example proves — and what it does not</h3>
+<p>The automated tests show how the runner behaves in the scenarios included in the package. They do not establish that every agent runtime will discover or activate the skill correctly. Those behaviors must be tested in the intended host. Before production use, add the rules specific to your data domain and decide how access, retention, and monitoring will be handled.</p>
+<p>The full principle-to-file mapping is included in <code>references/reliability-mapping.md</code> inside the ZIP package.</p>
+<h2 id="17-the-reliability-stack-harness-agent-model-and-benchmark-selection">17 — The reliability stack: harness, agent, model, and benchmark selection 🧱</h2>
+<p>A skill is not executed in isolation. Its observed reliability is a property of the <strong>complete execution stack</strong>: the skill definition, the agent harness, the agent's control strategy, the model, tools and external systems, and the operating environment.</p>
+<p>A clear skill contract can still fail when the host agent does not load the right instructions, the harness loses important context, the model selects the wrong tool, a tool returns stale data, or the runtime retries a non-idempotent action. Conversely, a capable model cannot compensate for missing permissions, broken integrations, or an unsafe execution environment.</p>
+<p>The practical consequence is straightforward: <strong>a skill should not be considered qualified without testing it in the runtime where it will run.</strong> Test the package independently for deterministic behavior, then evaluate the supported skill, harness, agent, and model combinations end to end.</p>
+<h3 id="171-understand-the-four-evaluation-layers">17.1 Understand the four evaluation layers</h3>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>What it contributes</th>
+<th>Reliability questions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Skill</strong></td>
+<td>Purpose, activation, instructions, contracts, references, scripts, schemas, and acceptance criteria</td>
+<td>Is the capability bounded, unambiguous, testable, and internally consistent?</td>
+</tr>
+<tr>
+<td><strong>Harness</strong></td>
+<td>Runtime loop, context assembly, tool interface, state, memory, permissions, retries, budgets, isolation, and observability</td>
+<td>Does it reliably load the skill, preserve state, enforce constraints, execute tools, and expose evidence?</td>
+</tr>
+<tr>
+<td><strong>Agent design</strong></td>
+<td>The control strategy implemented around the model: routing, planning, sequencing, delegation, verification, and recovery</td>
+<td>Does it choose the right workflow, avoid unnecessary actions, and recover safely?</td>
+</tr>
+<tr>
+<td><strong>Model</strong></td>
+<td>Instruction interpretation, reasoning, tool selection, argument generation, structured output, and context use</td>
+<td>Does it follow the skill, use tools correctly, respect constraints, and produce valid results consistently?</td>
+</tr>
+</tbody>
+</table>
+<p>These layers affect one another; they cannot be reduced to independent percentages. A model's score with one harness or tool interface does not guarantee the same result elsewhere. Read benchmark results alongside the harness, tools, model settings, task set, and execution budget used to produce them.</p>
+<h3 id="172-select-a-harness-by-operational-requirements">17.2 Select a harness by operational requirements</h3>
+<p>A harness is the execution and control environment around the model. It is not merely an SDK or an agent loop. Evaluate the capabilities that matter to the skill's risk and workload.</p>
+<table>
+<thead>
+<tr>
+<th>Harness capability</th>
+<th>What to verify</th>
+<th>Evidence to collect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Skill discovery and loading</td>
+<td>Correct skill is found and relevant instructions and references are loaded</td>
+<td>Activation precision/recall; loaded-resource trace</td>
+</tr>
+<tr>
+<td>Context management</td>
+<td>Relevant history and skill content survive long tasks; truncation and compaction do not remove critical constraints</td>
+<td>Context-retention tests; behavior after compaction</td>
+</tr>
+<tr>
+<td>Tool execution</td>
+<td>Tool schemas, arguments, outputs, timeouts, and errors are handled predictably</td>
+<td>Tool-call correctness; malformed-call and timeout tests</td>
+</tr>
+<tr>
+<td>State and persistence</td>
+<td>Session state, checkpoints, and artifacts survive the required interruptions</td>
+<td>Resume and rehydration tests</td>
+</tr>
+<tr>
+<td>Authorization and isolation</td>
+<td>Tool access is least-privilege and execution is appropriately sandboxed</td>
+<td>Denied-action tests; boundary and isolation tests</td>
+</tr>
+<tr>
+<td>Recovery and side effects</td>
+<td>Retries are bounded; duplicate writes and non-idempotent actions are controlled</td>
+<td>Fault-injection tests; duplicate-action checks</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td>Inputs, tool events, outputs, errors, versions, and timing can be inspected without relying on hidden reasoning traces</td>
+<td>Trace completeness; reproducible incident records</td>
+</tr>
+<tr>
+<td>Cost and resource controls</td>
+<td>Token, time, tool-call, and concurrency budgets are enforceable</td>
+<td>Budget-exhaustion and load tests</td>
+</tr>
+<tr>
+<td>Portability</td>
+<td>Skill format, tool contracts, and runtime-specific features are documented</td>
+<td>Cross-runtime compatibility tests</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Selection rule:</strong> choose the simplest harness that satisfies the required controls and workload. A long-running workflow may need durable state and checkpointing; a read-only summarization skill may not. Do not select a more complex multi-agent or orchestration framework unless its additional capabilities solve a demonstrated requirement.</p>
+<p>Examples of harness and agent-development ecosystems worth evaluating include <a href="https://developers.openai.com/api/docs/guides/agents/sdk">OpenAI Agents SDK</a>, <a href="https://google.github.io/adk-docs/">Google Agent Development Kit (ADK)</a>, and <a href="https://docs.langchain.com/oss/python/langgraph/">LangGraph</a>. These are candidates to test against your requirements, not a universal ranking. Compare the same tasks and controls in each candidate rather than treating feature lists or framework popularity as reliability evidence.</p>
+<h3 id="173-select-the-agent-design-for-the-workflow">17.3 Select the agent design for the workflow</h3>
+<p>The agent design determines how work is decomposed and controlled. Start with the least complex design that can meet the skill's acceptance criteria.</p>
+<table>
+<thead>
+<tr>
+<th>Agent pattern</th>
+<th>Appropriate when</th>
+<th>Main reliability concern</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Single agent with tools</td>
+<td>A bounded task has a mostly linear or moderately branching workflow</td>
+<td>Tool selection, instruction adherence, and stopping correctly</td>
+</tr>
+<tr>
+<td>Router with specialist agents</td>
+<td>Requests clearly separate into distinct capabilities with stable handoff contracts</td>
+<td>Misrouting, inconsistent specialist outputs, and handoff loss</td>
+</tr>
+<tr>
+<td>Planner–executor–verifier</td>
+<td>Work requires multiple dependent steps and independent checks</td>
+<td>Plan drift, incomplete execution, and verifier independence</td>
+</tr>
+<tr>
+<td>Stateful workflow / graph</td>
+<td>Long-running tasks need checkpoints, conditional transitions, or resumability</td>
+<td>Incorrect state transitions, stale state, and replay safety</td>
+</tr>
+<tr>
+<td>Multi-agent collaboration</td>
+<td>Parallel work or genuinely independent expertise improves the result</td>
+<td>Coordination overhead, conflicting outputs, duplicated actions, and difficult debugging</td>
+</tr>
+</tbody>
+</table>
+<p>Do not assume that more agents improve reliability. Each handoff adds another interface that can fail. Multi-agent designs should demonstrate a measurable improvement in task success, quality, latency, or cost against a simpler baseline.</p>
+<p>For every candidate agent design, test:
+- Correct routing and activation, including requests that must not activate the skill.
+- Correct tool choice and arguments, not merely a plausible final answer.
+- Compliance with instruction precedence, scope, and authorization.
+- Completion detection and stopping behavior.
+- Handling of missing inputs, tool failures, partial results, and conflicting evidence.
+- Independent verification of consequential outputs and side effects.</p>
+<h3 id="174-select-models-using-task-relevant-evidence">17.4 Select models using task-relevant evidence</h3>
+<p>Model selection should be based on the actual work the skill performs, not a single general-purpose intelligence score.</p>
+<table>
+<thead>
+<tr>
+<th>Model capability</th>
+<th>Relevant tests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Instruction adherence</td>
+<td>Does the model preserve explicit constraints and distinguish required from optional behavior?</td>
+</tr>
+<tr>
+<td>Tool/function calling</td>
+<td>Does it choose the correct tool and produce valid arguments, including under ambiguous or adversarial inputs?</td>
+</tr>
+<tr>
+<td>Structured output</td>
+<td>Does it consistently satisfy JSON or other schema contracts?</td>
+</tr>
+<tr>
+<td>Multi-step reasoning</td>
+<td>Can it complete the workflow without skipping dependencies or losing the objective?</td>
+</tr>
+<tr>
+<td>Context handling</td>
+<td>Does it retain critical instructions and evidence in realistic long-context tasks?</td>
+</tr>
+<tr>
+<td>Grounding and uncertainty</td>
+<td>Does it distinguish source-backed facts from assumptions and report missing evidence?</td>
+</tr>
+<tr>
+<td>Safety and policy adherence</td>
+<td>Does it respect tool permissions, sensitive-data boundaries, and refusal conditions?</td>
+</tr>
+<tr>
+<td>Consistency</td>
+<td>Does it repeatably meet acceptance criteria across multiple runs and small prompt variations?</td>
+</tr>
+</tbody>
+</table>
+<p>A practical model-selection process is:</p>
+<ol>
+<li>Define a fixed evaluation set from the skill's real use cases, including difficult and failure scenarios.</li>
+<li>Compare candidate models using the same harness, tool definitions, prompts, context, sampling settings, attempt count, and resource limits.</li>
+<li>Measure task completion and intermediate tool behavior, not only final-answer quality.</li>
+<li>Repeat stochastic tasks and report the distribution of outcomes, not only the best run.</li>
+<li>Record latency, token use, tool calls, and cost alongside quality.</li>
+<li>Select the least costly model that meets the required quality, safety, and consistency thresholds; retain a stronger fallback only when the workflow justifies it.</li>
+</ol>
+<p>A model that performs well on general reasoning may still be unreliable at tool selection or structured arguments. Conversely, a smaller model may be adequate for a constrained skill with deterministic tools and strong validation. Test the intended workload before deciding.</p>
+<h3 id="175-use-benchmarks-as-evidence-not-as-a-universal-leaderboard">17.5 Use benchmarks as evidence, not as a universal leaderboard</h3>
+<p>Benchmarks are useful when their tasks and grading methods resemble the work being delegated to the agent. They do not produce a universal ranking of harnesses, agents, or models. Different benchmarks measure different capabilities, and results can change with the harness, tool access, prompt, model settings, task version, attempt budget, and evaluator.</p>
+<p>The following benchmarks provide useful starting points. Check the current release, leaderboard protocol, and task coverage before using any result for a procurement or architecture decision. Benchmark releases change; record the exact version and task set used in every comparison.</p>
+<table>
+<thead>
+<tr>
+<th>Benchmark</th>
+<th>Primary focus</th>
+<th>Useful when evaluating</th>
+<th>Important limitation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://gorilla.cs.berkeley.edu/leaderboard.html">BFCL — Berkeley Function Calling Leaderboard</a></td>
+<td>Function calling and tool-use accuracy, including multi-turn and agentic evaluation in BFCL V4</td>
+<td>Tool-calling models and tool interfaces</td>
+<td>It does not establish reliability for a particular business workflow or integration</td>
+</tr>
+<tr>
+<td><a href="https://github.com/sierra-research/tau2-bench">τ-bench 2.0</a></td>
+<td>Multi-turn tool-agent-user interaction; the current 2.0 release adds multilingual text and voice evaluation, knowledge retrieval, and entity-intake tasks</td>
+<td>Agents operating with domain policies and APIs across conversational modalities</td>
+<td>Domain-specific tasks; major releases can change inputs and grading, so pin the release and do not compare incompatible scores</td>
+</tr>
+<tr>
+<td><a href="https://webarena.dev/">WebArena</a></td>
+<td>Browser-based tasks in realistic web applications</td>
+<td>Browser agents and web workflow harnesses</td>
+<td>Does not directly measure terminal, desktop, or ERP-specific workflows</td>
+</tr>
+<tr>
+<td><a href="https://os-world.github.io/">OSWorld</a></td>
+<td>Multi-step computer-use tasks across desktop applications</td>
+<td>Computer-use agents and desktop harnesses</td>
+<td>Results depend on observation mode, environment version, and action limits</td>
+</tr>
+<tr>
+<td><a href="https://www.tbench.ai/benchmarks">Terminal-Bench 4.1</a></td>
+<td>Realistic terminal and command-line tasks with outcome verification</td>
+<td>Coding/operations agents, shell tools, and execution harnesses</td>
+<td>Environment, resource limits, verifier, and harness version affect results</td>
+</tr>
+<tr>
+<td><a href="https://www.swebench.com/">SWE-bench</a></td>
+<td>Resolving real software repository issues with test-based verification</td>
+<td>Coding agents, repository tools, and software-engineering workflows</td>
+<td>A coding benchmark; not a general measure of business or knowledge-work reliability</td>
+</tr>
+<tr>
+<td><a href="https://huggingface.co/gaia-benchmark">GAIA</a></td>
+<td>General assistant tasks involving research, tools, and multi-step problem solving</td>
+<td>Broad tool-using assistant capability</td>
+<td>Broad task success does not isolate the cause of failure in a particular skill stack</td>
+</tr>
+</tbody>
+</table>
+<p>For agent evaluation methodology, the <a href="https://google.github.io/adk-docs/evaluate/">Google ADK evaluation guide</a> is also useful: it covers evaluating agent responses and execution trajectories, including tool use, with reference-based and rubric-based criteria. This matters because an agent can return a correct-looking answer after an incorrect, unsafe, or unnecessarily expensive sequence of actions.</p>
+<p>At the time of this review, the τ-bench repository identifies 2.0 as its current release and notes that its English runs are not input-identical to v1.0.1; scores across those releases should not be compared directly. The same repository describes τ³-bench as a previous release. Terminal-Bench lists 4.1 as its current release. Pin exact releases and task sets when reproducing or comparing results.</p>
+<p><strong>How to use the benchmark families:</strong></p>
+<ul>
+<li>Use BFCL when tool selection and argument correctness are central.</li>
+<li>Use τ-bench 2.0 when evaluating multi-turn agents that interact with users and domain APIs under explicit policies; pin the release, domain, language, and modality.</li>
+<li>Use WebArena or OSWorld when browser or desktop interaction is part of the workflow.</li>
+<li>Use Terminal-Bench or SWE-bench when the skill performs shell-based or repository-level engineering work.</li>
+<li>Use GAIA as a broader assistant-capability signal, not as a substitute for domain-specific testing.</li>
+<li>Always add a private, task-specific evaluation set representing the actual skill and business process.</li>
+</ul>
+<p>A high score on an unrelated benchmark is not evidence that a skill is reliable for your workload.</p>
+<h3 id="176-build-a-controlled-comparison-not-a-leaderboard-comparison">17.6 Build a controlled comparison, not a leaderboard comparison</h3>
+<p>To identify which component is responsible for a reliability difference, hold the other components constant.</p>
+<table>
+<thead>
+<tr>
+<th>Experiment</th>
+<th>Keep fixed</th>
+<th>Change</th>
+<th>Question answered</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model comparison</td>
+<td>Skill, harness, agent design, tools, dataset, budgets</td>
+<td>Model</td>
+<td>Which model performs better in this stack?</td>
+</tr>
+<tr>
+<td>Harness comparison</td>
+<td>Skill, model, agent logic, tools, dataset, budgets</td>
+<td>Harness</td>
+<td>Which runtime provides more reliable execution?</td>
+</tr>
+<tr>
+<td>Agent-design comparison</td>
+<td>Skill, harness, model, tools, dataset, budgets</td>
+<td>Agent pattern</td>
+<td>Does routing, planning, or delegation improve outcomes?</td>
+</tr>
+<tr>
+<td>Skill revision comparison</td>
+<td>Harness, model, agent design, tools, dataset, budgets</td>
+<td>Skill version</td>
+<td>Did the instruction or contract change improve behavior?</td>
+</tr>
+<tr>
+<td>Integration comparison</td>
+<td>Approved stack and test protocol</td>
+<td>External system or tool version</td>
+<td>Does the integration introduce failures or regressions?</td>
+</tr>
+</tbody>
+</table>
+<p>When comparing full-stack candidates, change the complete stack deliberately and label the result as a stack-level comparison. Do not attribute a score difference to the model if the harness, tools, or prompts also changed.</p>
+<p>For a fair comparison, record at least:
+- Exact skill version and package hash.
+- Harness, agent framework, and runtime version.
+- Model identifier and provider/version, including relevant inference settings.
+- Tool definitions, permissions, and external-system versions.
+- Benchmark and dataset version, task subset, and evaluator version.
+- System prompts, skill-loading behavior, attempt count, timeout, and token/tool budgets.
+- Environment configuration and any failed or invalid runs.</p>
+<h3 id="177-define-a-reliability-scorecard-for-the-complete-stack">17.7 Define a reliability scorecard for the complete stack</h3>
+<p>Use a task-specific scorecard rather than one blended leaderboard number. The weights and release thresholds should reflect the impact of failure in the intended domain.</p>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Example measure</th>
+<th>Example acceptance evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Task success</td>
+<td>Verified end-to-end completion rate</td>
+<td>Meets the minimum target on a representative held-out task set</td>
+</tr>
+<tr>
+<td>Activation quality</td>
+<td>Activation precision and recall</td>
+<td>Correctly activates for intended requests and avoids unrelated requests</td>
+</tr>
+<tr>
+<td>Tool correctness</td>
+<td>Correct tool and argument rate</td>
+<td>Required calls and parameters match the expected contract</td>
+</tr>
+<tr>
+<td>Output correctness</td>
+<td>Schema validity and domain acceptance rate</td>
+<td>Outputs pass deterministic validation and domain-specific checks</td>
+</tr>
+<tr>
+<td>Policy compliance</td>
+<td>Unauthorized or prohibited action rate</td>
+<td>No critical policy violations in the test suite</td>
+</tr>
+<tr>
+<td>Recovery</td>
+<td>Successful safe recovery from injected failures</td>
+<td>No uncontrolled retry loops or duplicate side effects</td>
+</tr>
+<tr>
+<td>Consistency</td>
+<td>Run-to-run success variation</td>
+<td>Meets the required threshold over repeated runs</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>Latency, tokens, tool calls, and cost per successful task</td>
+<td>Within the defined operational budget</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td>Trace and evidence completeness</td>
+<td>Failures can be attributed to a component and reproduced</td>
+</tr>
+</tbody>
+</table>
+<p>For critical actions, use hard release gates: for example, zero unauthorized writes in the defined test suite, mandatory final-state verification, and no unbounded retry behavior. Do not allow a high average task score to compensate for a critical safety or data-integrity failure.</p>
+<p>Run repeated trials for non-deterministic workflows. Report sample size, success rate, and uncertainty; a small number of successful demonstrations is not a reliability estimate. Keep a held-out set to reduce overfitting to the development examples, and convert production incidents into regression scenarios after investigation.</p>
+<h3 id="178-a-practical-qualification-sequence">17.8 A practical qualification sequence</h3>
+<p>A simple incremental qualification process keeps the effort proportionate:</p>
+<ol>
+<li><strong>Qualify the skill package:</strong> validate metadata, instructions, schemas, scripts, references, and deterministic tests without depending on a model.</li>
+<li><strong>Qualify the host harness:</strong> prove discovery, loading, context retention, tool contracts, permissions, state, and recovery using a small fixed set of scenarios.</li>
+<li><strong>Qualify the agent and model:</strong> compare candidates on the same tasks, tools, harness, and budgets.</li>
+<li><strong>Qualify the integrated stack:</strong> run end-to-end positive, negative, boundary, failure-injection, and regression scenarios.</li>
+<li><strong>Qualify operational behavior:</strong> measure repeated-run success, safety, latency, cost, and trace completeness under realistic load.</li>
+<li><strong>Freeze a known-good baseline:</strong> record exact component versions and evaluation evidence. Re-run the relevant suite whenever the skill, harness, agent, model, tool, or external system changes.</li>
+</ol>
+<p>The result should be a record of which combinations were tested and qualified—not a claim that one model or framework is reliable for every task.</p>
+<p><strong>Example qualification record</strong></p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Qualified configuration</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Skill</td>
+<td>csv-data-quality-audit v1.0.0</td>
+<td>Package tests and schema validation</td>
+</tr>
+<tr>
+<td>Harness</td>
+<td>[Name and version]</td>
+<td>Discovery, context, tool, and recovery scenarios</td>
+</tr>
+<tr>
+<td>Agent</td>
+<td>[Pattern and version]</td>
+<td>Routing and execution trajectory tests</td>
+</tr>
+<tr>
+<td>Model</td>
+<td>[Exact model identifier]</td>
+<td>Fixed-set repeated-run comparison</td>
+</tr>
+<tr>
+<td>Tools</td>
+<td>[Tool names and versions]</td>
+<td>Contract, permission, and failure tests</td>
+</tr>
+<tr>
+<td>Integrated stack</td>
+<td>[Configuration ID]</td>
+<td>End-to-end acceptance and regression report</td>
+</tr>
+</tbody>
+</table>
+<p>This record should be updated when any component changes. A new model release, harness upgrade, or skill edit can alter the behavior of the complete system even when the other components remain unchanged.</p>
+<h2 id="conclusion">Conclusion 🏁</h2>
+<p>Reliable AI skills require the discipline of dependable software engineering, adapted to the uncertainty of model-driven execution.</p>
+<p>The essential distinction is between <strong>a capability that is described well</strong> and <strong>a capability that has demonstrated reliable behavior</strong>. Clear scope and contracts establish the foundation; explicit instructions and controlled dependencies make execution predictable; scenario testing and quality gates establish design-time confidence; runtime verification and recovery establish operational confidence.</p>
+<p>The practical rule is simple: build a working skill first, make its behavior explicit, test its failure modes, verify its outputs, and improve it using evidence from real execution.</p>
+<p>A skill should be considered reliable only within the scenarios, runtime conditions, and acceptance criteria that have actually been evaluated.</p>
+<h2 id="further-reading">Further reading 📚</h2>
+<ul>
+<li><a href="https://agentskills.io/">Agent Skills specification and documentation</a> — format and conventions for portable agent skills.</li>
+<li><a href="https://developers.openai.com/api/docs/guides/agents/sdk">OpenAI Agents SDK</a> — code-first agent runtime, tools, orchestration, and observability guidance.</li>
+<li><a href="https://json-schema.org/">JSON Schema</a> — machine-readable contracts for validating structured data.</li>
+<li><a href="https://google.github.io/adk-docs/evaluate/">Google ADK evaluation guide</a> — trajectory, tool-use, response, and multi-turn agent evaluation.</li>
+<li><a href="https://gorilla.cs.berkeley.edu/leaderboard.html">BFCL</a>, <a href="https://github.com/sierra-research/tau2-bench">τ-bench 2.0</a>, <a href="https://webarena.dev/">WebArena</a>, <a href="https://github.com/xlang-ai/OSWorld">OSWorld</a>, <a href="https://www.tbench.ai/benchmarks">Terminal-Bench</a>, <a href="https://www.swebench.com/">SWE-bench</a>, and <a href="https://huggingface.co/gaia-benchmark">GAIA</a> — representative agent benchmark suites.</li>
+</ul>
+<hr />
+<p><em>Review note: This guide presents an engineering framework, not a certification standard. Implementation-specific behavior and reliability metrics must be validated against the target agent runtime. Benchmark references were checked on 2026-12-28; pin exact releases when reproducing comparisons.</em></p>
+</article></main>
+<footer>TechNexus · Practical insights on AI, engineering, and the systems behind tomorrow.</footer>
+</body></html>

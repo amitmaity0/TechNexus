@@ -1,0 +1,16 @@
+{
+  "site": "TechNexus",
+  "generated_at": "2026-12-28T16:17:11.986780+00:00",
+  "source_repository": "amitmaity0/MyArticles",
+  "published_articles": [
+    {
+      "path": "agentic-ai/engineering-reliable-ai-skills.html",
+      "title": "Engineering Reliable AI Skills: Design, Validation, and Runtime Assurance",
+      "description": "A practical framework for designing reusable AI agent skills with explicit contracts, testable instructions, dependency controls, quality gates, runtime recovery, and continuous improvement.",
+      "category": "agentic-ai",
+      "updated": "2026-12-28",
+      "canonical": "https://amitmaity0.github.io/TechNexus/agentic-ai/engineering-reliable-ai-skills.html",
+      "author": "Amit"
+    }
+  ]
+}

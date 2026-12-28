@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1730"/><stop offset=".58" stop-color="#123b63"/><stop offset="1" stop-color="#176b78"/></linearGradient>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#62d6c7"/><stop offset="1" stop-color="#8bb8ff"/></linearGradient>
+  <pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0V42" fill="none" stroke="#ffffff" stroke-opacity=".055" stroke-width="1"/></pattern>
+  <filter id="glow"><feGaussianBlur stdDeviation="12"/></filter>
+</defs>
+<rect width="1600" height="520" rx="28" fill="url(#bg)"/>
+<rect width="1600" height="520" rx="28" fill="url(#grid)"/>
+<circle cx="1320" cy="120" r="150" fill="#62d6c7" opacity=".12" filter="url(#glow)"/>
+<circle cx="1450" cy="400" r="180" fill="#8bb8ff" opacity=".10" filter="url(#glow)"/>
+<g opacity=".9" fill="none" stroke="url(#accent)" stroke-width="3">
+  <path d="M1110 180H1260V115H1390M1260 180V270H1430M1260 270H1135V360H1300"/>
+  <path d="M1390 115H1490M1430 270H1510M1300 360H1450"/>
+</g>
+<g fill="#102b48" stroke="#8bb8ff" stroke-width="2">
+  <rect x="1060" y="145" width="105" height="70" rx="14"/>
+  <rect x="1350" y="80" width="95" height="70" rx="14"/>
+  <rect x="1390" y="235" width="105" height="70" rx="14"/>
+  <rect x="1250" y="325" width="105" height="70" rx="14"/>
+</g>
+<g fill="#62d6c7">
+  <circle cx="1112" cy="180" r="8"/><circle cx="1397" cy="115" r="8"/><circle cx="1442" cy="270" r="8"/><circle cx="1302" cy="360" r="8"/>
+</g>
+<text x="88" y="112" font-family="Inter,Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="4" fill="#7ce0d3">AGENT ENGINEERING / FIELD GUIDE 01</text>
+<text x="88" y="218" font-family="Inter,Arial,sans-serif" font-size="58" font-weight="750" fill="#ffffff">Engineering</text>
+<text x="88" y="286" font-family="Inter,Arial,sans-serif" font-size="58" font-weight="750" fill="#ffffff">Reliable AI Skills</text>
+<rect x="90" y="326" width="92" height="5" rx="2.5" fill="url(#accent)"/>
+<text x="88" y="382" font-family="Inter,Arial,sans-serif" font-size="25" fill="#d5e7f7">Design · Validation · Runtime Assurance</text>
+<text x="88" y="444" font-family="Inter,Arial,sans-serif" font-size="17" fill="#9fb9d2">A practical framework for building dependable agent capabilities.</text>
+</svg>

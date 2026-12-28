@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://amitmaity0.github.io/TechNexus/sitemap.xml
